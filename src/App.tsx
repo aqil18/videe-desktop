@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import { useEffect, useMemo, useState } from "react";
 import { ClipDetailPanel } from "./components/ClipDetailPanel";
 import { FilterBar } from "./components/FilterBar";
+import { FolderTree } from "./components/FolderTree";
 import { LibraryGrid } from "./components/LibraryGrid";
 import { ResolvePanel } from "./components/ResolvePanel";
 import {
@@ -15,6 +16,7 @@ import {
   startWatching,
   type ExportFormat,
 } from "./lib/api";
+import { buildFolderTree, isInFolder, relativeFolder, treeHasFolder } from "./lib/folders";
 import type { ClipSummary } from "./types";
 
 const LAST_LIBRARY_ROOT_KEY = "videe.lastLibraryRoot";
@@ -29,6 +31,8 @@ function App() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTags, setActiveTags] = useState<Set<string>>(new Set());
+  // Folder chosen in the folder pane, relative to the library root ("" = all clips).
+  const [selectedFolder, setSelectedFolder] = useState("");
   const [selectedForExport, setSelectedForExport] = useState<Set<string>>(new Set());
   const [isExporting, setIsExporting] = useState(false);
   const [isSendingToResolve, setIsSendingToResolve] = useState(false);
@@ -115,6 +119,7 @@ function App() {
     setClips([]);
     setSearchQuery("");
     setActiveTags(new Set());
+    setSelectedFolder("");
     setSelectedForExport(new Set());
     setProjectTags([]);
     setLibraryRoot(picked);
@@ -148,6 +153,14 @@ function App() {
       else next.add(tag);
       return next;
     });
+  }
+
+  // Picking a folder means "browse this folder", so it drops any search or tag
+  // filter, which would otherwise keep the grid showing every folder.
+  function selectFolder(folder: string) {
+    setSelectedFolder(folder);
+    setSearchQuery("");
+    setActiveTags(new Set());
   }
 
   function toggleClipForExport(id: string) {
@@ -198,15 +211,32 @@ function App() {
     [clipTags, projectTags],
   );
 
+  const clipFolders = useMemo(() => {
+    const map = new Map<string, string>();
+    if (libraryRoot) clips.forEach((c) => map.set(c.id, relativeFolder(c.path, libraryRoot)));
+    return map;
+  }, [clips, libraryRoot]);
+
+  const folderTree = useMemo(() => buildFolderTree(Array.from(clipFolders.values())), [clipFolders]);
+
+  // A rescan can remove the selected folder; fall back to all clips rather than an
+  // empty grid with nothing highlighted in the pane.
+  const effectiveFolder = treeHasFolder(folderTree, selectedFolder) ? selectedFolder : "";
+
+  const trimmedQuery = searchQuery.trim().toLowerCase();
+  // Searching or tag filtering always covers the whole library, whatever folder is selected.
+  const isFilteringAllFolders = trimmedQuery !== "" || activeTags.size > 0;
+
   const filteredClips = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = trimmedQuery;
     return clips.filter((c) => {
+      if (!isFilteringAllFolders) return isInFolder(clipFolders.get(c.id) ?? "", effectiveFolder);
       const matchesQuery =
         !q || c.filename.toLowerCase().includes(q) || c.tags.some((t) => t.toLowerCase().includes(q));
       const matchesTags = activeTags.size === 0 || c.tags.some((t) => activeTags.has(t));
       return matchesQuery && matchesTags;
     });
-  }, [clips, searchQuery, activeTags]);
+  }, [clips, clipFolders, trimmedQuery, activeTags, isFilteringAllFolders, effectiveFolder]);
 
   const selectedClip = clips.find((c) => c.id === selectedClipId) ?? null;
 
@@ -302,9 +332,26 @@ function App() {
       )}
 
       <div className="flex flex-1 overflow-hidden">
+        {libraryRoot && clips.length > 0 && (
+          <FolderTree
+            tree={folderTree}
+            selectedFolder={effectiveFolder}
+            onSelectFolder={selectFolder}
+            isFilteringAllFolders={isFilteringAllFolders}
+          />
+        )}
+
         {libraryRoot ? (
           <LibraryGrid
             clips={filteredClips}
+            clipFolders={clipFolders}
+            emptyMessage={
+              clips.length === 0
+                ? "No video files found in this folder."
+                : isFilteringAllFolders
+                  ? "No clips in any folder match this search."
+                  : "No clips in this folder."
+            }
             selectedIds={selectedForExport}
             onSelect={(clip) => setSelectedClipId(clip.id)}
             onToggleSelect={toggleClipForExport}
