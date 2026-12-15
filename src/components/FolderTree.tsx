@@ -10,7 +10,28 @@ interface FolderTreeProps {
   isFilteringAllFolders: boolean;
 }
 
+const PANE_COLLAPSED_KEY = "videe.folderPaneCollapsed";
+
+function readPaneCollapsed(): boolean {
+  try {
+    return localStorage.getItem(PANE_COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function FolderTree({ tree, selectedFolder, onSelectFolder, isFilteringAllFolders }: FolderTreeProps) {
+  const [isPaneCollapsed, setIsPaneCollapsed] = useState(readPaneCollapsed);
+
+  function setPaneCollapsed(next: boolean) {
+    setIsPaneCollapsed(next);
+    try {
+      localStorage.setItem(PANE_COLLAPSED_KEY, next ? "1" : "0");
+    } catch {
+      // Not remembered across restarts; the pane still toggles.
+    }
+  }
+
   // Tracks collapsed folders (not expanded ones) so folders appear open by default,
   // including ones that show up after a rescan.
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
@@ -67,9 +88,48 @@ export function FolderTree({ tree, selectedFolder, onSelectFolder, isFilteringAl
     );
   }
 
+  if (isPaneCollapsed) {
+    // The grid may still be narrowed to a folder, so name it here rather than
+    // hiding that the view is filtered.
+    const folderName = !isFilteringAllFolders && selectedFolder ? selectedFolder.split("/").pop() : null;
+    return (
+      <nav aria-label="Folders" className="flex w-8 shrink-0 flex-col items-center border-r border-neutral-800 pt-2">
+        <button
+          onClick={() => setPaneCollapsed(false)}
+          aria-label="Show folders"
+          aria-expanded={false}
+          title="Show folders"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition hover:bg-neutral-900 hover:text-neutral-200"
+        >
+          »
+        </button>
+        {folderName && (
+          <button
+            onClick={() => setPaneCollapsed(false)}
+            title={`Showing ${selectedFolder}`}
+            className="mt-2 max-h-48 truncate text-[11px] text-neutral-400 [writing-mode:vertical-rl] hover:text-neutral-200"
+          >
+            {folderName}
+          </button>
+        )}
+      </nav>
+    );
+  }
+
   return (
     <nav aria-label="Folders" className="flex w-56 shrink-0 flex-col border-r border-neutral-800">
-      <div className="px-3 pb-1 pt-3 text-[11px] font-medium uppercase tracking-wide text-neutral-500">Folders</div>
+      <div className="flex items-center justify-between pb-1 pl-3 pr-2 pt-2">
+        <span className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">Folders</span>
+        <button
+          onClick={() => setPaneCollapsed(true)}
+          aria-label="Hide folders"
+          aria-expanded={true}
+          title="Hide folders"
+          className="flex h-6 w-6 items-center justify-center rounded-md text-neutral-500 transition hover:bg-neutral-900 hover:text-neutral-200"
+        >
+          «
+        </button>
+      </div>
       {isFilteringAllFolders && (
         <div className="mx-2 mb-1 rounded-md bg-neutral-900 px-2 py-1.5 text-[11px] leading-snug text-neutral-400">
           Showing matches from all folders. Pick a folder to clear the filters and browse it.

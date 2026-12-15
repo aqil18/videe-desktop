@@ -242,19 +242,25 @@ function App() {
 
   return (
     <div className="flex h-screen flex-col bg-neutral-950 text-neutral-100">
-      <header className="flex items-center justify-between gap-4 border-b border-neutral-800 px-4 py-3">
-        <div className="flex items-center gap-3 overflow-hidden">
-          <h1 className="shrink-0 text-sm font-semibold tracking-wide text-neutral-300">
-            Videe
-          </h1>
-          <span className="truncate text-xs text-neutral-500">
-            {libraryRoot ?? "No folder selected"}
-          </span>
-        </div>
-        <div className="flex shrink-0 items-center gap-2">
+      <header className="grid grid-cols-[1fr_auto_1fr] items-center gap-4 border-b border-neutral-800 px-4 py-3">
+        <h1 className="text-sm font-semibold tracking-wide text-neutral-300">Videe</h1>
+        {libraryRoot && clips.length > 0 ? (
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.currentTarget.value)}
+            placeholder="Search filename or tag…"
+            aria-label="Search clips"
+            className="w-80 max-w-[40vw] rounded-md border border-neutral-800 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-600"
+          />
+        ) : (
+          <div />
+        )}
+        <div className="flex items-center justify-end gap-2">
           {isScanning && <span className="text-xs text-neutral-500">Scanning…</span>}
           <button
             onClick={handlePickFolder}
+            title={libraryRoot ?? undefined}
             className="rounded-md bg-neutral-800 px-3 py-1.5 text-sm text-neutral-100 transition hover:bg-neutral-700"
           >
             {libraryRoot ? "Change folder" : "Select folder"}
@@ -288,8 +294,6 @@ function App() {
 
       {libraryRoot && clips.length > 0 && (
         <FilterBar
-          searchQuery={searchQuery}
-          onSearchQueryChange={setSearchQuery}
           allTags={allTags}
           activeTags={activeTags}
           onToggleTag={toggleTagFilter}

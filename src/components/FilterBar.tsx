@@ -2,8 +2,6 @@ import { colorForLabel, withAlpha } from "../lib/color";
 import { TagTemplates } from "./TagTemplates";
 
 interface FilterBarProps {
-  searchQuery: string;
-  onSearchQueryChange: (value: string) => void;
   allTags: string[];
   activeTags: Set<string>;
   onToggleTag: (tag: string) => void;
@@ -12,8 +10,6 @@ interface FilterBarProps {
 }
 
 export function FilterBar({
-  searchQuery,
-  onSearchQueryChange,
   allTags,
   activeTags,
   onToggleTag,
@@ -24,12 +20,6 @@ export function FilterBar({
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-4 py-2">
-      <input
-        value={searchQuery}
-        onChange={(e) => onSearchQueryChange(e.currentTarget.value)}
-        placeholder="Search filename or tag…"
-        className="w-56 rounded-md border border-neutral-800 bg-neutral-900 px-2.5 py-1 text-xs text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-600"
-      />
       <TagTemplates tags={projectTags} onChange={onProjectTagsChange} />
       {allTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
