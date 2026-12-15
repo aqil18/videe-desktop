@@ -3,16 +3,19 @@ import { ClipCard } from "./ClipCard";
 
 interface LibraryGridProps {
   clips: ClipSummary[];
+  // Each clip's folder relative to the library root ("" for the root).
+  clipFolders: Map<string, string>;
+  emptyMessage: string;
   selectedIds: Set<string>;
   onSelect: (clip: ClipSummary) => void;
   onToggleSelect: (id: string) => void;
 }
 
-export function LibraryGrid({ clips, selectedIds, onSelect, onToggleSelect }: LibraryGridProps) {
+export function LibraryGrid({ clips, clipFolders, emptyMessage, selectedIds, onSelect, onToggleSelect }: LibraryGridProps) {
   if (clips.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center text-sm text-neutral-500">
-        No video files found in this folder.
+        {emptyMessage}
       </div>
     );
   }
@@ -23,6 +26,7 @@ export function LibraryGrid({ clips, selectedIds, onSelect, onToggleSelect }: Li
         <ClipCard
           key={clip.id}
           clip={clip}
+          folder={clipFolders.get(clip.id) ?? ""}
           selected={selectedIds.has(clip.id)}
           onSelect={onSelect}
           onToggleSelect={onToggleSelect}

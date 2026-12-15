@@ -5,12 +5,14 @@ import { formatDuration, formatFileSize } from "../lib/format";
 
 interface ClipCardProps {
   clip: ClipSummary;
+  // Folder relative to the library root; "" for clips in the root.
+  folder: string;
   selected: boolean;
   onSelect: (clip: ClipSummary) => void;
   onToggleSelect: (id: string) => void;
 }
 
-export function ClipCard({ clip, selected, onSelect, onToggleSelect }: ClipCardProps) {
+export function ClipCard({ clip, folder, selected, onSelect, onToggleSelect }: ClipCardProps) {
   return (
     <div
       className={`group relative flex flex-col overflow-hidden rounded-lg border text-left transition ${
@@ -53,6 +55,11 @@ export function ClipCard({ clip, selected, onSelect, onToggleSelect }: ClipCardP
           <span className="truncate text-sm text-neutral-100" title={clip.filename}>
             {clip.filename}
           </span>
+          {folder && (
+            <span className="truncate text-xs text-neutral-500" title={folder}>
+              {folder}
+            </span>
+          )}
           <span className="text-xs text-neutral-500">{formatFileSize(clip.size)}</span>
           {clip.tags.length > 0 && (
             <div className="flex flex-wrap gap-1 pt-1">
