@@ -32,3 +32,4 @@ dist-ssr
 
 # Machine-local Claude Code settings
 .claude/settings.local.json
+.claude/worktrees/
