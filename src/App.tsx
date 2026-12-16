@@ -9,15 +9,17 @@ import {
   exportClips,
   getCachedLibrary,
   getProjectTags,
+  getTagTemplates,
   pickLibraryFolder,
   saveProjectTags,
+  saveTagTemplates,
   scanLibrary,
   sendClipsToResolve,
   startWatching,
   type ExportFormat,
 } from "./lib/api";
 import { buildFolderTree, isInFolder, relativeFolder, treeHasFolder } from "./lib/folders";
-import type { ClipSummary } from "./types";
+import type { ClipSummary, TagTemplate } from "./types";
 
 const LAST_LIBRARY_ROOT_KEY = "videe.lastLibraryRoot";
 
@@ -38,6 +40,7 @@ function App() {
   const [isSendingToResolve, setIsSendingToResolve] = useState(false);
   const [isResolvePanelOpen, setIsResolvePanelOpen] = useState(false);
   const [projectTags, setProjectTags] = useState<string[]>([]);
+  const [tagTemplates, setTagTemplates] = useState<TagTemplate[]>([]);
 
   useEffect(() => {
     if (!libraryRoot) return;
@@ -69,6 +72,11 @@ function App() {
         if (!cancelled) setProjectTags(tags);
       })
       .catch((e) => console.error("failed to load project tags:", e));
+    getTagTemplates(libraryRoot)
+      .then((templates) => {
+        if (!cancelled) setTagTemplates(templates);
+      })
+      .catch((e) => console.error("failed to load tag templates:", e));
     return () => {
       cancelled = true;
     };
@@ -122,6 +130,7 @@ function App() {
     setSelectedFolder("");
     setSelectedForExport(new Set());
     setProjectTags([]);
+    setTagTemplates([]);
     setLibraryRoot(picked);
   }
 
@@ -140,6 +149,12 @@ function App() {
       });
     }
     saveProjectTags(libraryRoot, next).catch((e) => setError(`Failed to save project tags: ${e}`));
+  }
+
+  function updateTagTemplates(next: TagTemplate[]) {
+    if (!libraryRoot) return;
+    setTagTemplates(next);
+    saveTagTemplates(libraryRoot, next).catch((e) => setError(`Failed to save tag templates: ${e}`));
   }
 
   function handleClipSaved(updated: ClipSummary) {
@@ -299,6 +314,8 @@ function App() {
           onToggleTag={toggleTagFilter}
           projectTags={projectTags}
           onProjectTagsChange={updateProjectTags}
+          tagTemplates={tagTemplates}
+          onTagTemplatesChange={updateTagTemplates}
         />
       )}
 
@@ -378,6 +395,7 @@ function App() {
             libraryRoot={libraryRoot}
             onSaved={handleClipSaved}
             projectTags={projectTags}
+            allTags={allTags}
           />
         )}
       </div>

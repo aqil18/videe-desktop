@@ -34,3 +34,10 @@ export interface SaveClipMetadataInput {
   notes: string;
   markers: Marker[];
 }
+
+// A named group of tags added to the project's tag list in one click. Stored in
+// .metadata/project.json; libraries that never saved their own get the defaults.
+export interface TagTemplate {
+  name: string;
+  tags: string[];
+}

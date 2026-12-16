@@ -13,11 +13,13 @@ interface ClipDetailPanelProps {
   libraryRoot: string;
   onSaved: (clip: ClipSummary) => void;
   projectTags: string[];
+  /** Every tag in the library, offered as you type a new one. */
+  allTags: string[];
 }
 
 type SaveStatus = "idle" | "pending" | "saving" | "saved" | "error";
 
-export function ClipDetailPanel({ clip, libraryRoot, onSaved, projectTags }: ClipDetailPanelProps) {
+export function ClipDetailPanel({ clip, libraryRoot, onSaved, projectTags, allTags }: ClipDetailPanelProps) {
   const [tags, setTags] = useState(clip.tags);
   const [notes, setNotes] = useState(clip.notes);
   const [markers, setMarkers] = useState<Marker[]>([]);
@@ -110,7 +112,7 @@ export function ClipDetailPanel({ clip, libraryRoot, onSaved, projectTags }: Cli
 
       <div>
         <label className="mb-1.5 block text-xs font-medium text-neutral-400">Tags</label>
-        <TagInput tags={tags} onChange={setTags} suggestions={projectTags} />
+        <TagInput tags={tags} onChange={setTags} suggestions={projectTags} existingTags={allTags} />
       </div>
 
       <div className="flex flex-1 flex-col">
