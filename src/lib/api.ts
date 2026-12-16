@@ -1,5 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
-import type { ClipSummary, Marker, SaveClipMetadataInput } from "../types";
+import type { ClipSummary, Marker, SaveClipMetadataInput, TagTemplate } from "../types";
 
 export function pickLibraryFolder(): Promise<string | null> {
   return invoke("pick_library_folder");
@@ -35,6 +35,14 @@ export function getProjectTags(libraryRoot: string): Promise<string[]> {
 
 export function saveProjectTags(libraryRoot: string, tags: string[]): Promise<void> {
   return invoke("save_project_tags", { libraryRoot, tags });
+}
+
+export function getTagTemplates(libraryRoot: string): Promise<TagTemplate[]> {
+  return invoke("get_tag_templates", { libraryRoot });
+}
+
+export function saveTagTemplates(libraryRoot: string, templates: TagTemplate[]): Promise<void> {
+  return invoke("save_tag_templates", { libraryRoot, templates });
 }
 
 export type ExportFormat = "csv" | "edl";

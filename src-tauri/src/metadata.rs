@@ -103,6 +103,31 @@ pub struct ProjectSettings {
     /// opposed to the tags actually applied to an individual clip.
     #[serde(default)]
     pub tags: Vec<String>,
+    /// User-editable tag templates. `None` means the library has never customised
+    /// them, so the built-in defaults apply; an empty list means the user deleted
+    /// them all and should stay empty.
+    #[serde(rename = "tagTemplates", default, skip_serializing_if = "Option::is_none")]
+    pub tag_templates: Option<Vec<TagTemplate>>,
+}
+
+/// A named group of tags that can be added to the project's tag list in one click.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
+pub struct TagTemplate {
+    pub name: String,
+    #[serde(default)]
+    pub tags: Vec<String>,
+}
+
+/// Templates offered before a library has saved its own.
+pub fn default_tag_templates() -> Vec<TagTemplate> {
+    let template = |name: &str, tags: &[&str]| TagTemplate {
+        name: name.to_string(),
+        tags: tags.iter().map(|t| t.to_string()).collect(),
+    };
+    vec![
+        template("Types of shots", &["Cinematic", "Opening", "Wide", "Closing", "Over the shoulder"]),
+        template("Good or bad shots", &["Good shot", "Bad shot", "Needs review"]),
+    ]
 }
 
 pub fn project_path(library_root: &Path) -> PathBuf {
@@ -211,6 +236,24 @@ mod tests {
     }
 
     #[test]
+    fn project_file_without_templates_reads_as_uncustomised() {
+        let tmp = std::env::temp_dir().join(format!("videe-metadata-test-{}", uuid::Uuid::new_v4()));
+        let meta_dir = metadata_dir(&tmp);
+        fs::create_dir_all(&meta_dir).unwrap();
+        fs::write(project_path(&tmp), r#"{"tags":["Wide"]}"#).unwrap();
+
+        let project = read_project(&tmp);
+        assert_eq!(project.tags, vec!["Wide".to_string()]);
+        assert_eq!(project.tag_templates, None);
+
+        // An explicitly emptied list survives a round trip rather than reverting to defaults.
+        write_project(&tmp, &ProjectSettings { tag_templates: Some(Vec::new()), ..project }).unwrap();
+        assert_eq!(read_project(&tmp).tag_templates, Some(Vec::new()));
+
+        fs::remove_dir_all(&tmp).ok();
+    }
+
+    #[test]
     fn project_settings_round_trip_and_are_not_read_as_clips() {
         let tmp = std::env::temp_dir().join(format!("videe-metadata-test-{}", uuid::Uuid::new_v4()));
         fs::create_dir_all(&tmp).unwrap();
@@ -220,6 +263,10 @@ mod tests {
 
         let project = ProjectSettings {
             tags: vec!["Cinematic".to_string(), "Needs review".to_string()],
+            tag_templates: Some(vec![TagTemplate {
+                name: "Coverage".to_string(),
+                tags: vec!["Wide".to_string(), "Close-up".to_string()],
+            }]),
         };
         write_project(&tmp, &project).expect("write should succeed");
         assert_eq!(read_project(&tmp), project);

@@ -1,4 +1,5 @@
 import { colorForLabel, withAlpha } from "../lib/color";
+import type { TagTemplate } from "../types";
 import { TagTemplates } from "./TagTemplates";
 
 interface FilterBarProps {
@@ -7,6 +8,8 @@ interface FilterBarProps {
   onToggleTag: (tag: string) => void;
   projectTags: string[];
   onProjectTagsChange: (tags: string[]) => void;
+  tagTemplates: TagTemplate[];
+  onTagTemplatesChange: (templates: TagTemplate[]) => void;
 }
 
 export function FilterBar({
@@ -15,12 +18,20 @@ export function FilterBar({
   onToggleTag,
   projectTags,
   onProjectTagsChange,
+  tagTemplates,
+  onTagTemplatesChange,
 }: FilterBarProps) {
   const projectTagSet = new Set(projectTags);
 
   return (
     <div className="flex flex-wrap items-center gap-3 border-b border-neutral-800 px-4 py-2">
-      <TagTemplates tags={projectTags} onChange={onProjectTagsChange} />
+      <TagTemplates
+        tags={projectTags}
+        onChange={onProjectTagsChange}
+        templates={tagTemplates}
+        onTemplatesChange={onTagTemplatesChange}
+        existingTags={allTags}
+      />
       {allTags.length > 0 && (
         <div className="flex flex-wrap items-center gap-1.5">
           {allTags.map((tag) => {

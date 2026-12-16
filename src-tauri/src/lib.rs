@@ -237,6 +237,22 @@ fn save_project_tags(library_root: String, tags: Vec<String>) -> Result<(), Stri
     metadata::write_project(root, &project)
 }
 
+#[tauri::command]
+fn get_tag_templates(library_root: String) -> Vec<metadata::TagTemplate> {
+    metadata::read_project(Path::new(&library_root))
+        .tag_templates
+        .unwrap_or_else(metadata::default_tag_templates)
+}
+
+/// Sync for the same reason as `save_project_tags`.
+#[tauri::command]
+fn save_tag_templates(library_root: String, templates: Vec<metadata::TagTemplate>) -> Result<(), String> {
+    let root = Path::new(&library_root);
+    let mut project = metadata::read_project(root);
+    project.tag_templates = Some(templates);
+    metadata::write_project(root, &project)
+}
+
 /// (Re)starts the `.metadata/` watcher for `library_root`. Replacing the previous
 /// watcher (if any) drops it, which stops its background thread.
 #[tauri::command]
@@ -446,6 +462,8 @@ pub fn run() {
             get_clip_markers,
             get_project_tags,
             save_project_tags,
+            get_tag_templates,
+            save_tag_templates,
             start_watching,
             export_clips,
             resolve_ping,
