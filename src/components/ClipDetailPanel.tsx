@@ -2,11 +2,16 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { useEffect, useRef, useState } from "react";
 import { getClipMarkers, saveClipMetadata } from "../lib/api";
 import type { ClipSummary, Marker } from "../types";
+import { useResizableWidth } from "../lib/resizable";
 import { MarkerList } from "./MarkerList";
+import { ResizeHandle } from "./ResizeHandle";
 import { TagInput } from "./TagInput";
 import { VideoScrubber, type VideoScrubberHandle } from "./VideoScrubber";
 
 const SAVE_DEBOUNCE_MS = 1500;
+const PANEL_WIDTH_KEY = "videe.detailPanelWidth";
+const DEFAULT_PANEL_WIDTH = 420;
+const PANEL_WIDTH_LIMITS = { min: 320, max: 1200, maxWindowFraction: 0.65 };
 
 interface ClipDetailPanelProps {
   clip: ClipSummary;
@@ -26,6 +31,7 @@ export function ClipDetailPanel({ clip, libraryRoot, onSaved, projectTags, allTa
   const [status, setStatus] = useState<SaveStatus>("idle");
   const skipNextSave = useRef(true);
   const scrubberRef = useRef<VideoScrubberHandle>(null);
+  const panelWidth = useResizableWidth(PANEL_WIDTH_KEY, DEFAULT_PANEL_WIDTH, PANEL_WIDTH_LIMITS);
 
   // Switching clips: sync local state from the newly selected clip without
   // triggering a save of the clip we just navigated away from. Markers aren't
@@ -80,52 +86,62 @@ export function ClipDetailPanel({ clip, libraryRoot, onSaved, projectTags, allTa
   }, [tags, notes, markers]);
 
   return (
-    <aside className="flex w-[420px] shrink-0 flex-col gap-4 overflow-y-auto border-l border-neutral-800 p-4">
-      <div>
-        <h2 className="truncate text-sm font-medium text-neutral-100" title={clip.filename}>
-          {clip.filename}
-        </h2>
-        <p className="mt-1 truncate text-xs text-neutral-500" title={clip.path}>
-          {clip.path}
-        </p>
-      </div>
-
-      <VideoScrubber
-        key={clip.id}
-        ref={scrubberRef}
-        src={convertFileSrc(clip.path)}
-        fps={clip.fps}
-        duration={clip.duration}
-        markers={markers}
-        onMarkersChange={setMarkers}
+    // The handle sits outside the scrolling element so it stays put while the panel scrolls.
+    <aside className="relative flex shrink-0 border-l border-neutral-800" style={{ width: panelWidth.width }}>
+      <ResizeHandle
+        edge="left"
+        width={panelWidth.width}
+        onResize={panelWidth.setWidth}
+        onReset={panelWidth.reset}
+        label="Resize clip panel"
       />
+      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-y-auto p-4">
+        <div>
+          <h2 className="truncate text-sm font-medium text-neutral-100" title={clip.filename}>
+            {clip.filename}
+          </h2>
+          <p className="mt-1 truncate text-xs text-neutral-500" title={clip.path}>
+            {clip.path}
+          </p>
+        </div>
 
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-neutral-400">Timestamps</label>
-        <MarkerList
-          markers={markers}
+        <VideoScrubber
+          key={clip.id}
+          ref={scrubberRef}
+          src={convertFileSrc(clip.path)}
           fps={clip.fps}
-          onChange={setMarkers}
-          onSeek={(t) => scrubberRef.current?.seek(t)}
+          duration={clip.duration}
+          markers={markers}
+          onMarkersChange={setMarkers}
         />
-      </div>
 
-      <div>
-        <label className="mb-1.5 block text-xs font-medium text-neutral-400">Tags</label>
-        <TagInput tags={tags} onChange={setTags} suggestions={projectTags} existingTags={allTags} />
-      </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-neutral-400">Timestamps</label>
+          <MarkerList
+            markers={markers}
+            fps={clip.fps}
+            onChange={setMarkers}
+            onSeek={(t) => scrubberRef.current?.seek(t)}
+          />
+        </div>
 
-      <div className="flex flex-1 flex-col">
-        <label className="mb-1.5 block text-xs font-medium text-neutral-400">Notes</label>
-        <textarea
-          value={notes}
-          onChange={(e) => setNotes(e.currentTarget.value)}
-          placeholder="Freeform notes about this clip…"
-          className="min-h-[120px] flex-1 resize-none rounded-md border border-neutral-800 bg-neutral-900 p-2 text-xs text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-600"
-        />
-      </div>
+        <div>
+          <label className="mb-1.5 block text-xs font-medium text-neutral-400">Tags</label>
+          <TagInput tags={tags} onChange={setTags} suggestions={projectTags} existingTags={allTags} />
+        </div>
 
-      <SaveStatusLabel status={status} />
+        <div className="flex flex-1 flex-col">
+          <label className="mb-1.5 block text-xs font-medium text-neutral-400">Notes</label>
+          <textarea
+            value={notes}
+            onChange={(e) => setNotes(e.currentTarget.value)}
+            placeholder="Freeform notes about this clip…"
+            className="min-h-[120px] flex-1 resize-none rounded-md border border-neutral-800 bg-neutral-900 p-2 text-xs text-neutral-100 outline-none placeholder:text-neutral-600 focus:border-neutral-600"
+          />
+        </div>
+
+        <SaveStatusLabel status={status} />
+      </div>
     </aside>
   );
 }

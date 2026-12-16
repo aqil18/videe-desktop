@@ -1,5 +1,7 @@
 import { useState } from "react";
 import type { FolderNode } from "../lib/folders";
+import { useResizableWidth } from "../lib/resizable";
+import { ResizeHandle } from "./ResizeHandle";
 
 interface FolderTreeProps {
   tree: FolderNode;
@@ -11,6 +13,9 @@ interface FolderTreeProps {
 }
 
 const PANE_COLLAPSED_KEY = "videe.folderPaneCollapsed";
+const PANE_WIDTH_KEY = "videe.folderPaneWidth";
+const DEFAULT_PANE_WIDTH = 224;
+const PANE_WIDTH_LIMITS = { min: 160, max: 480, maxWindowFraction: 0.35 };
 
 function readPaneCollapsed(): boolean {
   try {
@@ -22,6 +27,7 @@ function readPaneCollapsed(): boolean {
 
 export function FolderTree({ tree, selectedFolder, onSelectFolder, isFilteringAllFolders }: FolderTreeProps) {
   const [isPaneCollapsed, setIsPaneCollapsed] = useState(readPaneCollapsed);
+  const paneWidth = useResizableWidth(PANE_WIDTH_KEY, DEFAULT_PANE_WIDTH, PANE_WIDTH_LIMITS);
 
   function setPaneCollapsed(next: boolean) {
     setIsPaneCollapsed(next);
@@ -117,7 +123,18 @@ export function FolderTree({ tree, selectedFolder, onSelectFolder, isFilteringAl
   }
 
   return (
-    <nav aria-label="Folders" className="flex w-56 shrink-0 flex-col border-r border-neutral-800">
+    <nav
+      aria-label="Folders"
+      className="relative flex shrink-0 flex-col border-r border-neutral-800"
+      style={{ width: paneWidth.width }}
+    >
+      <ResizeHandle
+        edge="right"
+        width={paneWidth.width}
+        onResize={paneWidth.setWidth}
+        onReset={paneWidth.reset}
+        label="Resize folder pane"
+      />
       <div className="flex items-center justify-between pb-1 pl-3 pr-2 pt-2">
         <span className="text-[11px] font-medium uppercase tracking-wide text-neutral-500">Folders</span>
         <button
